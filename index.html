@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VitalCycle - Life Performance Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #4f46e5;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-16">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 py-2">
+        <div class="max-w-5xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="w-6 h-6 bg-indigo-600 rounded flex items-center justify-center">
+                    <i class="fas fa-calendar-alt text-white text-[12px]"></i>
+                </div>
+                <h1 class="text-sm font-black tracking-tight">VitalCycle</h1>
+            </div>
+            <div class="text-right">
+                <p id="session-count" class="text-[10px] font-black text-indigo-600">0 Sessions</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto p-3">
+        <!-- Calendar View -->
+        <div id="view-calendar" class="view grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <div class="lg:col-span-8 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 id="month-display" class="text-lg font-black tracking-tight">2024年 1月</h2>
+                    <div class="flex items-center bg-white rounded-lg p-0.5 border border-slate-200 shadow-sm">
+                        <button onclick="changeMonth(-1)" class="p-1.5 hover:bg-slate-50 rounded-md"><i class="fas fa-chevron-left text-[12px]"></i></button>
+                        <button onclick="changeMonth(1)" class="p-1.5 hover:bg-slate-50 rounded-md"><i class="fas fa-chevron-right text-[12px]"></i></button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="grid grid-cols-7 border-b border-slate-200">
+                        <div class="py-1 text-center text-[8px] font-black text-rose-500">SUN</div>
+                        <div class="py-1 text-center text-[8px] font-black text-slate-400">MON</div>
+                        <div class="py-1 text-center text-[8px] font-black text-slate-400">TUE</div>
+                        <div class="py-1 text-center text-[8px] font-black text-slate-400">WED</div>
+                        <div class="py-1 text-center text-[8px] font-black text-slate-400">THU</div>
+                        <div class="py-1 text-center text-[8px] font-black text-slate-400">FRI</div>
+                        <div class="py-1 text-center text-[8px] font-black text-indigo-500">SAT</div>
+                    </div>
+                    <div id="calendar-grid" class="grid grid-cols-7 border-l border-slate-200">
+                        <!-- Calendar Days injected here -->
+                    </div>
+                </div>
+            </div>
+            <div class="lg:col-span-4">
+                <div class="sticky top-16 bg-white rounded-xl border border-slate-200 p-3">
+                    <div class="mb-4">
+                        <p class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Focus Date</p>
+                        <p id="selected-date-display" class="text-sm font-black">--/--</p>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex gap-1.5">
+                            <input id="schedule-input" type="text" placeholder="予定を入力..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-100 outline-none text-[11px] focus:ring-1 focus:ring-indigo-500">
+                            <button onclick="addSchedule()" class="px-3 bg-indigo-600 text-white rounded-lg font-bold text-[11px]"><i class="fas fa-plus"></i></button>
+                        </div>
+                        <div class="pt-3 border-t border-slate-100">
+                            <h4 class="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2"><i class="fas fa-list-ul mr-1"></i> SCHEDULES</h4>
+                            <div id="schedule-list" class="space-y-1.5 max-h-[180px] overflow-y-auto pr-1 custom-scrollbar">
+                                <!-- Schedules injected here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tasks View -->
+        <div id="view-tasks" class="view hidden max-w-md mx-auto space-y-4">
+            <h2 class="text-xl font-black">タスク</h2>
+            <div class="relative">
+                <input id="task-input" type="text" placeholder="新しいタスク..." class="w-full p-3 pr-12 rounded-xl bg-white border border-slate-200 outline-none text-xs font-bold">
+                <button onclick="addTask()" class="absolute right-2 top-2 w-8 h-8 bg-indigo-600 text-white rounded-lg flex items-center justify-center"><i class="fas fa-plus"></i></button>
+            </div>
+            <div id="task-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Timer View -->
+        <div id="view-timer" class="view hidden max-w-sm mx-auto text-center py-10">
+            <span class="px-3 py-1 rounded-full text-[8px] font-black uppercase bg-indigo-50 text-indigo-600 border border-indigo-100">Focus</span>
+            <div id="timer-display" class="text-[80px] font-black tracking-tighter tabular-nums leading-tight my-4">25:00</div>
+            <div class="flex justify-center gap-3">
+                <button onclick="resetTimer()" class="w-12 h-12 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all"><i class="fas fa-undo"></i></button>
+                <button id="timer-toggle" onclick="toggleTimer()" class="w-32 h-12 rounded-xl text-sm bg-indigo-600 text-white font-bold"><i class="fas fa-play"></i></button>
+            </div>
+        </div>
+
+        <!-- Sleep View -->
+        <div id="view-sleep" class="view hidden max-w-sm mx-auto space-y-4">
+            <h2 class="text-xl font-black">睡眠</h2>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 text-center">
+                <div class="mb-4">
+                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Duration</p>
+                    <p id="sleep-value" class="text-3xl font-black">7.5h</p>
+                </div>
+                <input type="range" min="1" max="15" step="0.5" value="7.5" oninput="updateSleep(this.value)" class="accent-indigo-600 w-full mb-6">
+                <div id="sleep-analysis" class="p-3 rounded-lg flex items-center gap-3 bg-emerald-50">
+                    <i class="fas fa-smile text-emerald-500 text-xl"></i>
+                    <div class="text-left">
+                        <span class="text-xs font-black block text-emerald-500">良好</span>
+                        <p class="text-[9px] font-bold text-slate-500">理想的です。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Navigation -->
+    <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 bg-white/90 backdrop-blur-xl border border-slate-200 px-1.5 py-1.5 rounded-xl flex items-center gap-0.5 shadow-lg z-50">
+        <button onclick="showView('tasks')" class="nav-btn flex items-center gap-1 px-3 py-1.5 rounded-lg text-slate-400 hover:bg-slate-50">
+            <i class="fas fa-check-circle text-sm"></i><span class="text-[10px] font-black hidden">タスク</span>
+        </button>
+        <button onclick="showView('calendar')" class="nav-btn flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 text-white shadow-sm">
+            <i class="fas fa-calendar-alt text-sm"></i><span class="text-[10px] font-black">予定</span>
+        </button>
+        <button onclick="showView('timer')" class="nav-btn flex items-center gap-1 px-3 py-1.5 rounded-lg text-slate-400 hover:bg-slate-50">
+            <i class="fas fa-stopwatch text-sm"></i><span class="text-[10px] font-black hidden">集中</span>
+        </button>
+        <button onclick="showView('sleep')" class="nav-btn flex items-center gap-1 px-3 py-1.5 rounded-lg text-slate-400 hover:bg-slate-50">
+            <i class="fas fa-moon text-sm"></i><span class="text-[10px] font-black hidden">睡眠</span>
+        </button>
+    </nav>
+
+    <script>
+        // State Management
+        let currentMonth = new Date();
+        let selectedDate = new Date();
+        let schedules = JSON.parse(localStorage.getItem('vc_schedules')) || [
+            { id: 101, date: new Date().toISOString().split('T')[0], text: 'ジム' }
+        ];
+        let tasks = JSON.parse(localStorage.getItem('vc_tasks')) || [];
+        let timerSeconds = 25 * 60;
+        let timerInterval = null;
+        let sessionCount = 0;
+
+        // --- App Logic ---
+
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
+            
+            // Update Nav UI
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+                btn.classList.add('text-slate-400');
+                btn.querySelector('span').classList.add('hidden');
+            });
+            const activeBtn = event.currentTarget;
+            activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-400');
+            activeBtn.querySelector('span').classList.remove('hidden');
+        }
+
+        // --- Calendar Logic ---
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            const monthDisplay = document.getElementById('month-display');
+            grid.innerHTML = '';
+            
+            const year = currentMonth.getFullYear();
+            const month = currentMonth.getMonth();
+            monthDisplay.innerText = `${year}年 ${month + 1}月`;
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const totalDays = new Date(year, month + 1, 0).getDate();
+            const todayStr = new Date().toISOString().split('T')[0];
+            const selectedStr = selectedDate.toISOString().split('T')[0];
+
+            // Empty slots
+            for (let i = 0; i < firstDay; i++) {
+                grid.innerHTML += `<div class="min-h-[65px] bg-slate-50/30 border-b border-r border-slate-200"></div>`;
+            }
+
+            // Days
+            for (let d = 1; d <= totalDays; d++) {
+                const dateObj = new Date(year, month, d);
+                const dateStr = dateObj.toISOString().split('T')[0];
+                const isToday = todayStr === dateStr;
+                const isSelected = selectedStr === dateStr;
+                const daySchedules = schedules.filter(s => s.date === dateStr);
+
+                let scheduleHtml = daySchedules.slice(0, 2).map(s => `
+                    <div class="text-[8px] bg-indigo-50/80 border-l-[1.5px] border-indigo-500 px-1 py-0.2 rounded-sm truncate text-indigo-700 font-bold leading-tight">
+                        ${s.text}
+                    </div>
+                `).join('');
+
+                grid.innerHTML += `
+                    <button onclick="selectDate('${dateStr}')" class="min-h-[65px] p-1 flex flex-col items-start border-b border-r border-slate-200 transition-all text-left relative ${isSelected ? 'bg-indigo-50/50' : 'bg-white hover:bg-slate-50/80'}">
+                        ${isSelected ? '<div class="absolute inset-0 border-[1.5px] border-indigo-500 z-10 pointer-events-none"></div>' : ''}
+                        <span class="text-[10px] font-black mb-0.5 w-4 h-4 flex items-center justify-center rounded-full ${isToday ? 'bg-indigo-600 text-white' : 'text-slate-500'}">${d}</span>
+                        <div class="w-full space-y-0.5 overflow-hidden">${scheduleHtml}</div>
+                    </button>
+                `;
+            }
+            updateDetailPanel();
+        }
+
+        function changeMonth(offset) {
+            currentMonth.setMonth(currentMonth.getMonth() + offset);
+            renderCalendar();
+        }
+
+        function selectDate(dateStr) {
+            selectedDate = new Date(dateStr);
+            renderCalendar();
+        }
+
+        function updateDetailPanel() {
+            const dateStr = selectedDate.toISOString().split('T')[0];
+            const days = ['日', '月', '火', '水', '木', '金', '土'];
+            document.getElementById('selected-date-display').innerText = `${selectedDate.getMonth()+1}/${selectedDate.getDate()} (${days[selectedDate.getDay()]})`;
+            
+            const list = document.getElementById('schedule-list');
+            const daySchedules = schedules.filter(s => s.date === dateStr);
+            list.innerHTML = daySchedules.map(s => `
+                <div class="flex items-center justify-between p-2 bg-slate-50 rounded-lg group">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-1 h-1 rounded-full bg-indigo-500 flex-shrink-0"></div>
+                        <span class="text-[11px] font-bold text-slate-700 truncate">${s.text}</span>
+                    </div>
+                    <button onclick="deleteSchedule(${s.id})" class="text-slate-300 hover:text-rose-500"><i class="fas fa-trash-alt text-[10px]"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function addSchedule() {
+            const input = document.getElementById('schedule-input');
+            if (!input.value.trim()) return;
+            schedules.push({
+                id: Date.now(),
+                date: selectedDate.toISOString().split('T')[0],
+                text: input.value
+            });
+            input.value = '';
+            save();
+            renderCalendar();
+        }
+
+        function deleteSchedule(id) {
+            schedules = schedules.filter(s => s.id !== id);
+            save();
+            renderCalendar();
+        }
+
+        // --- Timer Logic ---
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timer-toggle');
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                btn.innerHTML = '<i class="fas fa-play"></i>';
+            } else {
+                timerInterval = setInterval(() => {
+                    timerSeconds--;
+                    document.getElementById('timer-display').innerText = formatTime(timerSeconds);
+                    if (timerSeconds <= 0) {
+                        clearInterval(timerInterval);
+                        timerInterval = null;
+                        sessionCount++;
+                        document.getElementById('session-count').innerText = `${sessionCount} Sessions`;
+                        timerSeconds = 25 * 60;
+                    }
+                }, 1000);
+                btn.innerHTML = '<i class="fas fa-pause"></i>';
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerSeconds = 25 * 60;
+            document.getElementById('timer-display').innerText = formatTime(timerSeconds);
+            document.getElementById('timer-toggle').innerHTML = '<i class="fas fa-play"></i>';
+        }
+
+        // --- Task Logic ---
+        function renderTasks() {
+            const list = document.getElementById('task-list');
+            list.innerHTML = tasks.map(t => `
+                <div class="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-xl">
+                    <div class="flex items-center gap-3">
+                        <button onclick="toggleTask(${t.id})">
+                            <i class="${t.completed ? 'fas fa-check-circle text-emerald-500' : 'far fa-circle text-slate-200'} text-lg"></i>
+                        </button>
+                        <span class="text-xs font-bold ${t.completed ? 'line-through text-slate-300' : 'text-slate-700'}">${t.text}</span>
+                    </div>
+                    <button onclick="deleteTask(${t.id})" class="text-slate-200 hover:text-rose-500"><i class="fas fa-trash-alt"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function addTask() {
+            const input = document.getElementById('task-input');
+            if (!input.value.trim()) return;
+            tasks.unshift({ id: Date.now(), text: input.value, completed: false });
+            input.value = '';
+            save();
+            renderTasks();
+        }
+
+        function toggleTask(id) {
+            tasks = tasks.map(t => t.id === id ? {...t, completed: !t.completed} : t);
+            save();
+            renderTasks();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            save();
+            renderTasks();
+        }
+
+        // --- Sleep Logic ---
+        function updateSleep(val) {
+            document.getElementById('sleep-value').innerText = val + 'h';
+            const analysis = document.getElementById('sleep-analysis');
+            if (val >= 7 && val <= 9) {
+                analysis.className = 'p-3 rounded-lg flex items-center gap-3 bg-emerald-50';
+                analysis.innerHTML = `<i class="fas fa-smile text-emerald-500 text-xl"></i><div class="text-left"><span class="text-xs font-black block text-emerald-500">良好</span><p class="text-[9px] font-bold text-slate-500">理想的です。</p></div>`;
+            } else {
+                analysis.className = 'p-3 rounded-lg flex items-center gap-3 bg-amber-50';
+                analysis.innerHTML = `<i class="fas fa-info-circle text-amber-500 text-xl"></i><div class="text-left"><span class="text-xs font-black block text-amber-500">注意</span><p class="text-[9px] font-bold text-slate-500">見直しをお勧めします。</p></div>`;
+            }
+        }
+
+        function save() {
+            localStorage.setItem('vc_schedules', JSON.stringify(schedules));
+            localStorage.setItem('vc_tasks', JSON.stringify(tasks));
+        }
+
+        // Init
+        window.onload = () => {
+            renderCalendar();
+            renderTasks();
+        };
+    </script>
+</body>
+</html>
